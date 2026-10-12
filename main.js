@@ -8,6 +8,12 @@ const fsp = fs.promises;
 let mainWindow;
 let ollamaProcess = null; // only set if THIS app started ollama serve
 
+// Models this app has sent requests to. When the app closes we unload
+// them so their in-memory state (context size, sampling options, etc.)
+// doesn't linger on a shared Ollama server and bleed into a later CLI
+// session. See shutdownOllama().
+const loadedModels = new Set();
+
 const OLLAMA_HOST = "127.0.0.1";
 const OLLAMA_PORT = 11434;
 
@@ -23,7 +29,7 @@ function createWindow() {
         }
     });
 
-    mainWindow.loadFile("chatbot.html");
+    mainWindow.loadFile(path.join(__dirname, "chatbot.html"));
 
     mainWindow.on("closed", () => {
         mainWindow = null;
@@ -130,7 +136,7 @@ function waitForServer(timeoutMs = 30000, intervalMs = 500) {
 }
 
 function startOllamaServe(command) {
-    sendStatus("Starting Ollama server…");
+    sendStatus("Launching the Ollama server…", { step: "server" });
     const child = spawn(command, ["serve"], {
         // On Windows we don't detach (taskkill /t handles the tree).
         // On mac/linux we detach so the child becomes its own process
@@ -142,7 +148,7 @@ function startOllamaServe(command) {
     ollamaProcess = child;
 
     child.on("error", (err) => {
-        sendStatus("Couldn't start Ollama: " + err.message, { error: true });
+        sendStatus("Couldn't start Ollama: " + err.message, { step: "server", error: true });
         ollamaProcess = null;
     });
 
@@ -172,44 +178,102 @@ function killOllama() {
     ollamaProcess = null;
 }
 
+// Asks Ollama to drop a model from memory (keep_alive: 0). Used on quit
+// for servers we didn't start ourselves, so our generation settings
+// don't stay resident for the CLI. Best-effort — failures are ignored.
+function unloadModel(model) {
+    return new Promise((resolve) => {
+        let settled = false;
+        const done = () => { if (!settled) { settled = true; resolve(); } };
+        let req;
+        try {
+            const body = JSON.stringify({ model, keep_alive: 0 });
+            req = http.request(
+                {
+                    host: OLLAMA_HOST,
+                    port: OLLAMA_PORT,
+                    path: "/api/generate",
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Content-Length": Buffer.byteLength(body)
+                    }
+                },
+                (res) => {
+                    res.resume();
+                    res.on("end", done);
+                    res.on("error", done);
+                }
+            );
+        } catch (e) {
+            return done();
+        }
+        req.on("error", done);
+        req.setTimeout(3000, () => { req.destroy(); done(); });
+        req.write(body);
+        req.end();
+    });
+}
+
+let quitting = false;
+async function shutdownOllama() {
+    if (ollamaProcess) {
+        // We own the server — killing it clears every loaded model.
+        killOllama();
+        return;
+    }
+    // Server belongs to something else (e.g. the Ollama tray app).
+    // Unload only the models we loaded so they don't keep our settings.
+    await Promise.all([...loadedModels].map(unloadModel));
+    loadedModels.clear();
+}
+
 async function initOllama() {
     try {
-        sendStatus("Checking for Ollama…");
+        sendStatus("Looking for Ollama on your system…", { step: "check" });
         const command = await resolveOllamaCommand();
         if (!command) {
             sendStatus(
                 "Ollama isn't installed (or isn't on PATH). Install it from ollama.com, then click Retry.",
-                { error: true }
+                { step: "check", error: true }
             );
             return;
         }
 
-        sendStatus("Checking if Ollama server is running…");
+        sendStatus("Found Ollama. Checking if the server is already running…", { step: "server" });
         let up = await checkServerUp();
 
         if (!up) {
             startOllamaServe(command);
-            sendStatus("Waiting for Ollama server to start…");
+            sendStatus("Waiting for the server to respond…", { step: "wait" });
             up = await waitForServer();
+        } else {
+            sendStatus("Ollama server is already running.", { step: "wait" });
         }
 
         if (up) {
-            sendStatus("Ollama server running", { ready: true });
+            sendStatus("Ollama server is ready — loading your models…", { step: "models", ready: true });
         } else {
             sendStatus(
                 "Ollama server didn't start in time. Check your Ollama installation.",
-                { error: true }
+                { step: "wait", error: true }
             );
         }
     } catch (err) {
         console.error("initOllama failed:", err);
-        sendStatus("Unexpected error starting Ollama: " + err.message, { error: true });
+        sendStatus("Unexpected error starting Ollama: " + err.message, { step: "check", error: true });
     }
 }
 
 // Renderer can ask us to retry after an error (e.g. user just installed Ollama)
 ipcMain.on("retry-ollama-check", () => {
     initOllama();
+});
+
+// Renderer tells us which model it's sending to, so we can unload it on
+// quit (see shutdownOllama).
+ipcMain.on("ollama-model-used", (event, model) => {
+    if (typeof model === "string" && model) loadedModels.add(model);
 });
 
 // ---------------------------------------------------------------------
@@ -323,14 +387,21 @@ app.whenReady().then(() => {
 });
 
 app.on("window-all-closed", () => {
-    killOllama();
     if (process.platform !== "darwin") {
         app.quit();
     }
 });
 
-app.on("before-quit", () => {
-    killOllama();
+app.on("before-quit", (event) => {
+    if (quitting) return;
+    quitting = true;
+    // Give the unload requests a chance to finish before the process
+    // exits; app.quit() below re-enters this handler and passes straight
+    // through because `quitting` is already set.
+    event.preventDefault();
+    Promise.resolve(shutdownOllama())
+        .catch(() => {})
+        .finally(() => app.quit());
 });
 
 

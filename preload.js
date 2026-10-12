@@ -4,7 +4,8 @@ contextBridge.exposeInMainWorld("ollamaBridge", {
     onStatus: (callback) => {
         ipcRenderer.on("ollama-status", (_event, data) => callback(data));
     },
-    retry: () => ipcRenderer.send("retry-ollama-check")
+    retry: () => ipcRenderer.send("retry-ollama-check"),
+    modelUsed: (model) => ipcRenderer.send("ollama-model-used", model)
 });
 
 contextBridge.exposeInMainWorld("historyBridge", {

@@ -249,7 +249,13 @@ async function loadModels() {
 }
 window.addEventListener('ollama-ready', async () => {
   await settingsReadyPromise;
-  loadModels();
+  try {
+    await loadModels();
+  } finally {
+    // Tell the loading screen the startup sequence is fully done so it
+    // can reveal the app (see loading.js).
+    if (window.__finishLoading) window.__finishLoading();
+  }
 }, { once: true });
 ollamaUrlInput.addEventListener('change', loadModels);
 
@@ -623,6 +629,12 @@ async function send() {
   if (!model || model === 'Loading models…' || model === 'Unavailable' || model === 'No models found') {
     setStatus('Pick a valid model first.', true);
     return;
+  }
+
+  // Let the main process know we're using this model so it can unload it
+  // on quit and keep our settings from lingering on a shared server.
+  if (window.ollamaBridge && window.ollamaBridge.modelUsed) {
+    window.ollamaBridge.modelUsed(model);
   }
 
   const userMsg = { role: 'user', content: text || '(image)', images: pendingImages.length ? [...pendingImages] : undefined };

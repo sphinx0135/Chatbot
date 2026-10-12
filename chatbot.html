@@ -11,7 +11,14 @@
 
 <div id="loadingScreen">
   <div class="loading-inner">
-    <div class="spinner"></div>
+    <img class="loading-logo" src="icon.png" alt="">
+    <h1 class="loading-title">ChatBot</h1>
+    <ul id="loadingSteps">
+      <li data-step="check" data-state="pending"><span class="step-icon"></span><span class="step-label">Checking for Ollama</span></li>
+      <li data-step="server" data-state="pending"><span class="step-icon"></span><span class="step-label">Starting the Ollama server</span></li>
+      <li data-step="wait" data-state="pending"><span class="step-icon"></span><span class="step-label">Waiting for the server to respond</span></li>
+      <li data-step="models" data-state="pending"><span class="step-icon"></span><span class="step-label">Loading your models</span></li>
+    </ul>
     <p id="loadingText">Starting…</p>
     <div id="loadingActions">
       <button id="retryBtn" class="loading-btn">Retry</button>
