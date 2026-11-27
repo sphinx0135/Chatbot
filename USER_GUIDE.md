@@ -177,7 +177,7 @@ ollama rm llama3.2
 
 ## Presets and generation settings
 
-The **Settings** panel (gear icon in the top-right) controls how the selected model responds. Start from a **preset** and fine-tune from there:
+The **Settings** panel (gear icon in the top-right) controls how the selected model responds. The **default preset is General** on a fresh setup. Start from a preset and fine-tune from there:
 
 | Preset | Best for | Model suggestion |
 |:---|:---|:---|

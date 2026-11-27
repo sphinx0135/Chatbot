@@ -28,32 +28,32 @@ ChatBot takes a different approach. It focuses on providing a clean, lightweight
 
 ## Features
 
-- Local AI chat powered by Ollama
-- Automatically starts and stops the Ollama server
+- Local AI chat powered by Ollama (Windows desktop app)
+- Automatically starts and stops the Ollama server (only stops the instance the app started)
+- Live startup/status messaging while connecting to Ollama
 - Automatic detection of installed models
-- Persistent conversation history
+- Persistent conversation history (sidebar/history) and “New chat”
 - Streaming responses
 - Markdown-formatted responses
 - Syntax-highlighted code blocks with one-click copy
 - Copy any assistant response
 - Stop generation while a response is streaming
-- Custom system prompt
-- Adjustable temperature
-- Generation presets (General, Coding, Designing, and your own Custom preset)
-- Installed-model dropdown in settings that presets use to pick a model
+- Starter prompt chips on the empty state
+- Custom system prompt and adjustable temperature
+- Generation presets (default: **General**; also Coding, Designing, plus a Custom example) that only use models you have installed
+- Installed-model selection in Settings (presets suggest models; unavailable suggestions are clearly indicated)
 - Full generation control: context length (`num_ctx`), max tokens (`num_predict`), and keep-alive (`keep_alive`)
-- Vision model support
-- Drag-and-drop image uploads
-- Clipboard image pasting
-- Configurable Ollama endpoint
-- Lightweight desktop interface
-- No cloud dependency — everything runs locally
+- Vision model support (e.g. `llava`)
+- Drag-and-drop image uploads and clipboard image pasting
+- Configurable Ollama endpoint in Settings
+- Settings persistence between sessions (endpoint, preset, model choice, prompt, generation options, code block style toggle)
+- Lightweight desktop interface; no cloud dependency when using a local Ollama server
 
 ---
 
 ## Downloads
 
-Download the latest Windows installer from the [GitHub Releases](https://github.com/NicoleBenlot/ChatBot/releases) page.
+Download the latest Windows installer from the [GitHub Releases](https://github.com/sphinx0135/Chatbot/releases) page.
 
 The installer includes everything required to run ChatBot.
 
@@ -111,8 +111,8 @@ https://nodejs.org/
 Clone the repository:
 
 ```bash
-git clone https://github.com/NicoleBenlot/ChatBot.git
-cd ChatBot
+git clone https://github.com/sphinx0135/Chatbot.git
+cd Chatbot
 ```
 
 Install dependencies:
@@ -181,14 +181,14 @@ The endpoint can be changed from **Settings** if you want to connect to a differ
 
 ### Presets and generation settings
 
-The **Settings** panel groups everything that affects how a model replies. Start from a **preset** and fine-tune from there:
+The **Settings** panel groups everything that affects how a model replies. The **default preset is General** (on a fresh setup). Start from a preset and fine-tune from there:
 
 | Preset | Best for | Model suggestion |
 |:---|:---|:---|
-| General | Everyday conversation | — (keep current) |
+| General (default) | Everyday conversation | — (keep current) |
 | Coding | Writing and reviewing code | `qwen2.5-coder:3b` |
 | Designing | UI/UX work and image review | `llava` |
-| Custom — Coding · RTX 3050 | Your own tuned configuration | `qwen2.5-coder:3b` |
+| Custom — Coding · RTX 3050 | Example tuned setup | `qwen2.5-coder:3b` |
 
 Picking a preset fills in the model, system prompt, and generation options. Presets only ever use models that are already installed — if a suggested model isn't available it's shown as such in the model dropdown rather than forcing a switch.
 
@@ -200,6 +200,7 @@ Beyond presets, every option is fully editable:
 - **Max tokens** — `num_predict`, the limit for a single reply (blank = model default).
 - **Keep alive** — `keep_alive`, how long the model stays loaded in memory after replying (`0` unloads immediately, `-1` keeps it until Ollama exits).
 - **System prompt** — instructions applied to every new message.
+- **Code block style** — toggle code block presentation in Settings (persists between sessions).
 
 ---
 

@@ -426,7 +426,7 @@ function checkForUpdate() {
   return new Promise((resolve) => {
     const req = https.get({
       hostname: 'api.github.com',
-      path: '/repos/NicoleBenlot/ChatBot/releases/latest',
+      path: '/repos/sphinx0135/Chatbot/releases/latest',
       headers: { 'User-Agent': 'ChatBot-App' }
     }, (res) => {
       let data = '';
@@ -440,7 +440,7 @@ function checkForUpdate() {
             hasUpdate: !!latestTag && compareVersions(latestTag, currentVersion) > 0,
             latestVersion: latestTag,
             currentVersion,
-            url: json.html_url || 'https://github.com/NicoleBenlot/ChatBot/releases'
+            url: json.html_url || 'https://github.com/sphinx0135/Chatbot/releases'
           });
         } catch (e) {
           resolve({ hasUpdate: false });
